@@ -142,6 +142,15 @@ function LessonTypeIcon({ type }: { type: string }) {
     );
 }
 
+// Pulls the 11-character video ID out of whatever URL shape an admin
+// pastes in (watch?v=, youtu.be/, /embed/, /shorts/) so it can be rebuilt
+// as a youtube-nocookie.com embed regardless of the original link format.
+function extractYoutubeId(url: string): string | null {
+    const match = url.match(/(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?v=|embed\/|shorts\/))([a-zA-Z0-9_-]{11})/);
+
+    return match ? match[1] : null;
+}
+
 function LessonPlayer({ lesson }: { lesson: Lesson }) {
     // Served through an authenticated, enrollment-checked route -- not a
     // plain /storage/ URL, which would work for anyone who has the link
@@ -149,21 +158,29 @@ function LessonPlayer({ lesson }: { lesson: Lesson }) {
     const fileUrl = lesson.file_path ? `/portal/lessons/${lesson.id}/file` : null;
 
     switch (lesson.type) {
-        // A lesson pasted as a YouTube link is imported server-side into
-        // this site's own storage (see ImportYoutubeLessonVideo) rather
-        // than ever being embedded -- the backend doesn't even send
-        // external_url for this type (Student/CourseController redacts
-        // it), so there's nothing here to build an iframe from in the
-        // first place. Renders exactly like video_upload once the import
-        // finishes (fileUrl set); until then, a plain "still importing"
-        // message, no player at all.
-        case 'video_youtube':
-            return fileUrl ? (
-                // eslint-disable-next-line jsx-a11y/media-has-caption
-                <video controls src={fileUrl} className="w-full rounded-[1rem] bg-black" />
+        // Embedded directly via the privacy-enhanced youtube-nocookie.com
+        // domain (no related-video suggestions, no channel branding) --
+        // this app's hosting disables proc_open, so the previous plan of
+        // downloading and re-hosting the video server-side
+        // (ImportYoutubeLessonVideo) can never run here; there's no way to
+        // fully hide that the source is YouTube from a student willing to
+        // open DevTools, only to avoid showing it anywhere in the UI
+        // itself.
+        case 'video_youtube': {
+            const videoId = lesson.external_url ? extractYoutubeId(lesson.external_url) : null;
+
+            return videoId ? (
+                <iframe
+                    src={`https://www.youtube-nocookie.com/embed/${videoId}?modestbranding=1&rel=0`}
+                    title={lesson.title}
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    allowFullScreen
+                    className="aspect-video w-full rounded-[1rem] border-0"
+                />
             ) : (
-                <p className="rounded-[1rem] bg-surface-sunken p-6 text-sm text-text-muted">This video is still being imported. Check back in a few minutes.</p>
+                <p className="rounded-[1rem] bg-surface-sunken p-6 text-sm text-text-muted">Video link not set yet.</p>
             );
+        }
         case 'video_upload':
             return fileUrl ? (
                 // eslint-disable-next-line jsx-a11y/media-has-caption

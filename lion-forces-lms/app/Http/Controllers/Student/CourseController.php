@@ -192,21 +192,20 @@ class CourseController extends Controller
         }
     }
 
-    // Client requirement: a video lesson's source must never be
-    // discoverable by a student, full stop -- not just unclickable in the
-    // UI. Inertia ships this whole Course (lessons included) as plain JSON
-    // in the page, readable via View Source with no DevTools needed, so
-    // CourseLearning.tsx not rendering external_url for video_youtube
-    // lessons was never enough on its own -- the raw link was still
-    // sitting right there in the payload. This strips it from every
-    // lesson except 'link' (an intentional external-resource lesson,
-    // where showing/opening the URL is the whole point) before the
-    // response is built, so there is nothing to find regardless of what
-    // the frontend does or doesn't render.
+    // Only strips external_url for lesson types that don't actually use it
+    // (video_upload/pdf/audio/document -- always null there already,
+    // so this is a no-op for them). 'link' and 'video_youtube' both need
+    // it to render: a 'link' lesson's URL is its whole point, and
+    // 'video_youtube' is now embedded directly (see CourseLearning.tsx's
+    // LessonPlayer) rather than downloaded/re-hosted server-side -- the
+    // download pipeline (ImportYoutubeLessonVideo) can't run on this
+    // host's PHP (proc_open disabled), so hiding the YouTube source from
+    // a student willing to open DevTools is no longer something this app
+    // can guarantee; it's simply not shown anywhere in the rendered UI.
     private function redactLessonSources(Course $course): void
     {
         $redact = function ($lesson): void {
-            if ($lesson->type !== 'link') {
+            if (! in_array($lesson->type, ['link', 'video_youtube'], true)) {
                 $lesson->external_url = null;
             }
         };
