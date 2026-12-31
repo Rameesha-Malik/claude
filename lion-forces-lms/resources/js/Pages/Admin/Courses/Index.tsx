@@ -297,15 +297,26 @@ export default function CoursesIndex({ courses, categories, filters, stats }: Pr
                                     <td className="px-3 py-3 align-top text-text-secondary">{c.instructor?.name ?? 'System'}</td>
                                     <td className="px-3 py-3 align-top text-text-secondary">{new Date(c.created_at).toLocaleDateString()}</td>
                                     <td className="px-3 py-3 align-top">
-                                        <select
-                                            value={c.status}
-                                            onChange={(e) => setStatus(c, e.target.value as Course['status'])}
-                                            className={`rounded-full border-0 px-3 py-1 text-xs font-bold uppercase tracking-wide ${STATUS_STYLE[c.status]}`}
-                                        >
-                                            <option value="draft">Draft</option>
-                                            <option value="published">Publish</option>
-                                            <option value="hidden">Hidden</option>
-                                        </select>
+                                        {/* The browser's own default dropdown arrow was rendering
+                                            directly on top of the label text (no reserved space
+                                            for it) -- appearance-none removes that native arrow,
+                                            pr-6 reserves room for the custom chevron drawn next to
+                                            it instead, positioned absolutely so it doesn't intercept
+                                            clicks meant for the select underneath it. */}
+                                        <div className="relative inline-block">
+                                            <select
+                                                value={c.status}
+                                                onChange={(e) => setStatus(c, e.target.value as Course['status'])}
+                                                className={`appearance-none rounded-full border-0 py-1 pl-3 pr-6 text-xs font-bold uppercase tracking-wide ${STATUS_STYLE[c.status]}`}
+                                            >
+                                                <option value="draft">Draft</option>
+                                                <option value="published">Publish</option>
+                                                <option value="hidden">Hidden</option>
+                                            </select>
+                                            <svg className="pointer-events-none absolute right-2 top-1/2 h-3 w-3 -translate-y-1/2" fill="none" stroke="currentColor" strokeWidth={2.5} viewBox="0 0 24 24">
+                                                <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+                                            </svg>
+                                        </div>
                                     </td>
                                     <td className="px-3 py-3 align-top">
                                         <div className="flex items-center justify-end gap-1 whitespace-nowrap">
