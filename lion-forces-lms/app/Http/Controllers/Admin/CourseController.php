@@ -322,7 +322,10 @@ class CourseController extends Controller
             'hours' => 'nullable|integer|min:0',
             'status' => 'required|in:draft,published,hidden',
             'tags' => 'nullable|string|max:500',
-            'thumbnail' => 'nullable|image|max:2048',
+            // 10MB -- client hit the old 2MB cap uploading an ordinary
+            // course-card screenshot/graphic (not a photo needing
+            // compression first, just a reasonably large PNG).
+            'thumbnail' => 'nullable|image|max:10240',
         ]);
     }
 
