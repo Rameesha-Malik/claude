@@ -90,14 +90,14 @@ export default function Dashboard({
                 <div className="flex gap-2.5">
                     <Link
                         href="/admin/courses/create"
-                        className="inline-flex items-center gap-1.5 rounded-full bg-primary px-4.5 py-2.5 text-sm font-bold text-on-primary transition-colors duration-fast hover:bg-primary-hover"
+                        className="inline-flex items-center gap-1.5 rounded-full bg-primary px-5 py-2.5 text-sm font-bold text-on-primary transition-colors duration-fast hover:bg-primary-hover"
                     >
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4} className="h-3.5 w-3.5"><path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>
                         Add Course
                     </Link>
                     <Link
                         href="/admin/reports"
-                        className="inline-flex items-center rounded-full border border-border px-4.5 py-2.5 text-sm font-bold text-text transition-colors duration-fast hover:border-primary"
+                        className="inline-flex items-center rounded-full border border-border px-5 py-2.5 text-sm font-bold text-text transition-colors duration-fast hover:border-primary"
                     >
                         View Reports
                     </Link>

@@ -159,7 +159,7 @@ export default function Dashboard({ enrollments, performance, activityTrend, rev
                         <span className="text-text-muted">&middot;</span>
                         {now.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}
                     </div>
-                    <LiquidButton href="/courses" className="px-4.5 py-2.5 text-sm">
+                    <LiquidButton href="/courses" className="px-5 py-2.5 text-sm">
                         Browse Courses
                         <Icon d={ICONS.arrow} className="h-3.5 w-3.5" />
                     </LiquidButton>
