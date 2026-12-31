@@ -96,6 +96,12 @@ function ProfileHeader({ student }: { student: Student }) {
         }
     }
 
+    function endSessions() {
+        if (confirm(`End all of ${student.name}'s active sessions right now? Every device they're currently signed in on will be logged out immediately.`)) {
+            router.post('/admin/settings/students/end-sessions', { email: student.email });
+        }
+    }
+
     function submitPassword(e: React.FormEvent) {
         e.preventDefault();
         passwordForm.put(`/admin/students/${student.id}/password`, {
@@ -138,6 +144,9 @@ function ProfileHeader({ student }: { student: Student }) {
                     </button>
                     <button onClick={resetDevice} className="rounded-lg bg-white/10 px-4 py-2 text-xs font-bold uppercase tracking-wide hover:bg-white/20">
                         Reset Device
+                    </button>
+                    <button onClick={endSessions} className="rounded-lg bg-white/10 px-4 py-2 text-xs font-bold uppercase tracking-wide hover:bg-white/20">
+                        End Sessions
                     </button>
                     <button onClick={destroyStudent} className="rounded-lg bg-danger px-4 py-2 text-xs font-bold uppercase tracking-wide text-white hover:opacity-90">
                         Delete

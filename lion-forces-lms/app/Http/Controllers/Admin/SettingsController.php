@@ -317,6 +317,28 @@ class SettingsController extends Controller
         return back()->with('success', "{$student->name}'s registered devices were reset.");
     }
 
+    // Client: an admin needs to immediately end a student's active login(s)
+    // -- "reset devices" above only stops a NEW device from registering
+    // next time the device cap is hit, it doesn't touch sessions already
+    // in progress right now (e.g. several people currently sharing one
+    // account). Deleting their rows from the session store (SESSION_
+    // DRIVER=database) invalidates every device they're currently signed
+    // in on at once -- their very next request finds no matching session
+    // and is treated as logged out, same as a normal session expiry.
+    public function endSessions(Request $request)
+    {
+        $data = $request->validate(['email' => 'required|email']);
+
+        $student = User::where('email', $data['email'])->where('user_type', 'student')->first();
+        abort_unless($student, 404, 'No student found with that email.');
+
+        $count = \Illuminate\Support\Facades\DB::table('sessions')->where('user_id', $student->id)->delete();
+
+        return back()->with('success', $count > 0
+            ? "{$student->name}'s active session(s) were ended. They'll need to sign in again."
+            : "{$student->name} has no active sessions right now.");
+    }
+
     // --- Courses ---
 
     public function updateCourses(Request $request)

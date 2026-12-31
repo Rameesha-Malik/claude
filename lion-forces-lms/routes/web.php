@@ -487,6 +487,7 @@ Route::middleware(['auth', 'verified', 'user_type:admin'])->prefix('admin')->nam
         Route::put('/notifications', [AdminSettingsController::class, 'updateNotifications'])->name('notifications.update');
         Route::put('/security', [AdminSettingsController::class, 'updateSecurity'])->name('security.update');
         Route::post('/students/reset-devices', [AdminSettingsController::class, 'resetDevices'])->name('students.reset-devices');
+        Route::post('/students/end-sessions', [AdminSettingsController::class, 'endSessions'])->name('students.end-sessions');
         Route::put('/courses', [AdminSettingsController::class, 'updateCourses'])->name('courses.update');
         Route::put('/quizzes', [AdminSettingsController::class, 'updateQuizzes'])->name('quizzes.update');
         Route::put('/features', [AdminSettingsController::class, 'updateFeatures'])->name('features.update');
