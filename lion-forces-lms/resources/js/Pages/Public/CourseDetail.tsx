@@ -141,11 +141,16 @@ export default function CourseDetail({ course }: { course: Course }) {
                 arbitrary box -- capped with max-h so it can't balloon back
                 up on very wide screens either, same reasoning as before. */}
             {course.thumbnail_path && (
+                // Client: object-cover was cropping real content out of
+                // banner-style thumbnails (text/faces near the edges) to
+                // force-fill this box's unusual 7:2 ratio. object-contain
+                // keeps the whole image visible -- any letterboxed strip is
+                // just the box's own surface color, not empty transparency.
                 <div className="mx-auto -mt-8 max-w-container px-4 sm:px-6 lg:px-8">
                     <img
                         src={`/storage/${course.thumbnail_path}`}
                         alt=""
-                        className="aspect-[7/2] max-h-56 w-full rounded-[1.5rem] border border-border object-cover shadow-md"
+                        className="aspect-[7/2] max-h-56 w-full rounded-[1.5rem] border border-border bg-surface object-contain shadow-md"
                     />
                 </div>
             )}
