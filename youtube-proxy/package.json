@@ -1,0 +1,12 @@
+{
+  "name": "youtube-proxy",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Small always-free-tier service that resolves and streams a YouTube video's bytes on behalf of the main Lion Forces Academy app, which cannot run yt-dlp/ffmpeg itself (proc_open is disabled on its Hostinger shared hosting).",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2"
+  }
+}
