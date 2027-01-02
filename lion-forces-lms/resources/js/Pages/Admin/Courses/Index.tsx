@@ -319,13 +319,21 @@ export default function CoursesIndex({ courses, categories, filters, stats }: Pr
                                         </div>
                                     </td>
                                     <td className="px-3 py-3 align-top">
-                                        <div className="flex items-center justify-end gap-1 whitespace-nowrap">
-                                            <button type="button" title="Move up" onClick={() => moveCourse(c, 'up')} className="rounded-[0.5rem] p-1.5 text-text-secondary hover:bg-surface-sunken hover:text-text">
-                                                <svg className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M5 15l7-7 7 7" /></svg>
-                                            </button>
-                                            <button type="button" title="Move down" onClick={() => moveCourse(c, 'down')} className="rounded-[0.5rem] p-1.5 text-text-secondary hover:bg-surface-sunken hover:text-text">
-                                                <svg className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" /></svg>
-                                            </button>
+                                        {/* Client: the bare up/down chevrons sat close enough to the
+                                            status pill's own dropdown chevron that they read as a
+                                            second, redundant dropdown. Grouping them into one bordered
+                                            "reorder" control (with a divider and a shared tooltip-ish
+                                            label) makes it visually read as a distinct widget instead. */}
+                                        <div className="flex items-center justify-end gap-2.5 whitespace-nowrap">
+                                            <div className="flex overflow-hidden rounded-[0.5rem] border border-border">
+                                                <button type="button" title="Move up in display order" onClick={() => moveCourse(c, 'up')} className="p-1.5 text-text-secondary hover:bg-surface-sunken hover:text-text">
+                                                    <svg className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M5 15l7-7 7 7" /></svg>
+                                                </button>
+                                                <span className="w-px bg-border" />
+                                                <button type="button" title="Move down in display order" onClick={() => moveCourse(c, 'down')} className="p-1.5 text-text-secondary hover:bg-surface-sunken hover:text-text">
+                                                    <svg className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" /></svg>
+                                                </button>
+                                            </div>
                                             <Link href={`/admin/courses/${c.id}/edit`} title="Edit" className="rounded-[0.5rem] p-1.5 text-text-secondary hover:bg-surface-sunken hover:text-text">
                                                 <svg className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={1.8} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.5-9.5a2.121 2.121 0 013 3L12 16l-4 1 1-4 9.5-9.5z" /></svg>
                                             </Link>
