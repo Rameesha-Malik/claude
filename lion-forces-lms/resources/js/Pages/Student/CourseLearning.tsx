@@ -12,7 +12,7 @@ interface Lesson { id: number; title: string; type: string; external_url: string
 interface Section { id: number; title: string; lessons: Lesson[] }
 interface Note { id: number; title: string; content: string | null }
 interface Reply { id: number; reply_text: string; admin: { name: string } | null; created_at: string }
-interface Question { id: number; question_text: string; status: string; created_at: string; replies: Reply[] }
+interface Question { id: number; lesson_id: number | null; question_text: string; status: string; created_at: string; replies: Reply[] }
 interface PracticeTestSummary {
     id: number; title: string; timer_enabled: boolean; duration_minutes: number | null;
     question_selection_mode: string; auto_question_count: number | null; questions_count: number;
@@ -67,7 +67,7 @@ interface Props {
     enrollmentStatus?: string | null;
 }
 
-const TABS = ['Lectures', 'Notes', 'Quizzes', 'Question Bank', 'Flashcards', 'Tests', 'Assignments', 'Q&A'] as const;
+const TABS = ['Lectures', 'Notes', 'Quizzes', 'Question Bank', 'Flashcards', 'Tests', 'Assignments'] as const;
 type Tab = (typeof TABS)[number];
 
 // Lectures is the sensible default for a full enrollment, but a Quiz Only
@@ -90,37 +90,103 @@ const LESSON_TYPE_LABELS: Record<string, string> = {
     video_youtube: 'Video Lecture', video_upload: 'Video Lecture', pdf: 'PDF', audio: 'Audio', document: 'Document', link: 'Link',
 };
 
-/** Description/Materials tabs under the active lesson, matching the
- * reference dashboard's lesson-page layout. Materials reuses this course's
- * shared notes (the same content the page-level "Notes" tab already
- * shows) rather than duplicating data -- there's no separate
- * per-lesson materials list in this app's data model. No third
- * "Home task" tab: there's no per-lesson homework/assignment data to show
- * there honestly (Assignments is its own separate feature elsewhere on
- * this page, not tied to a specific lesson). key={lesson.id} on the
- * caller resets back to Description when the student switches lessons. */
-function LessonContentTabs({ lesson, notes }: { lesson: Lesson; notes: Note[] }) {
-    const [tab, setTab] = useState<'Description' | 'Materials'>('Description');
+/** Description/Materials/Discussion tabs under the active lesson, matching
+ * the reference dashboard's lesson-page layout. Materials reuses this
+ * course's shared notes (the same content the page-level "Notes" tab
+ * already shows) rather than duplicating data -- there's no separate
+ * per-lesson materials list in this app's data model. No "Home task" tab:
+ * there's no per-lesson homework/assignment data to show there honestly
+ * (Assignments is its own separate feature elsewhere on this page, not
+ * tied to a specific lesson). key={lesson.id} on the caller resets back to
+ * Description when the student switches lessons. */
+function LessonContentTabs({ lesson, notes, courseSlug, questions }: { lesson: Lesson; notes: Note[]; courseSlug: string; questions: Question[] }) {
+    const [tab, setTab] = useState<'Description' | 'Materials' | 'Discussion'>('Description');
+    // Client: the old course-wide "Q&A" tab put the ask-a-question box
+    // nowhere near the lecture a student was actually watching -- this is
+    // that same feature relocated here instead, scoped to just this lesson
+    // (lesson_id already existed on the backend, just never sent from the
+    // frontend's single course-wide form).
+    const lessonQuestions = questions.filter((q) => q.lesson_id === lesson.id);
 
     return (
         <div className="mt-4 border-t border-border pt-4">
-            <TabBar tabs={(['Description', 'Materials'] as const).map((t) => ({ key: t, label: t }))} active={tab} onChange={setTab} />
+            <TabBar
+                tabs={(['Description', 'Materials', 'Discussion'] as const).map((t) => ({
+                    key: t,
+                    label: t === 'Discussion' && lessonQuestions.length > 0 ? `Discussion (${lessonQuestions.length})` : t,
+                }))}
+                active={tab}
+                onChange={setTab}
+            />
             <div className="mt-3 text-sm leading-relaxed text-text-secondary">
-                {tab === 'Description' ? (
-                    lesson.description || 'No description for this lesson yet.'
-                ) : notes.length === 0 ? (
-                    'No notes published for this course yet.'
-                ) : (
-                    <div className="space-y-3">
-                        {notes.map((note) => (
-                            <div key={note.id} className="rounded-[1rem] border border-border bg-surface-sunken p-4">
-                                <h4 className="font-semibold text-text">{note.title}</h4>
-                                <LiteMarkdown text={note.content ?? ''} className="mt-1.5 text-sm text-text-secondary" />
-                            </div>
-                        ))}
-                    </div>
+                {tab === 'Description' && (lesson.description || 'No description for this lesson yet.')}
+                {tab === 'Materials' && (
+                    notes.length === 0 ? (
+                        'No notes published for this course yet.'
+                    ) : (
+                        <div className="space-y-3">
+                            {notes.map((note) => (
+                                <div key={note.id} className="rounded-[1rem] border border-border bg-surface-sunken p-4">
+                                    <h4 className="font-semibold text-text">{note.title}</h4>
+                                    <LiteMarkdown text={note.content ?? ''} className="mt-1.5 text-sm text-text-secondary" />
+                                </div>
+                            ))}
+                        </div>
+                    )
                 )}
+                {tab === 'Discussion' && <LessonDiscussion lessonId={lesson.id} courseSlug={courseSlug} questions={lessonQuestions} />}
             </div>
+        </div>
+    );
+}
+
+function LessonDiscussion({ lessonId, courseSlug, questions }: { lessonId: number; courseSlug: string; questions: Question[] }) {
+    const { data, setData, post, processing, reset } = useForm({ question_text: '', lesson_id: lessonId as number | null });
+
+    function submit(e: React.FormEvent) {
+        e.preventDefault();
+        post(`/portal/courses/${courseSlug}/questions`, { onSuccess: () => reset() });
+    }
+
+    return (
+        <div className="space-y-4">
+            <form onSubmit={submit} className="rounded-[1.5rem] border border-border bg-surface-sunken p-4">
+                <RichTextArea
+                    rows={3}
+                    value={data.question_text}
+                    onChange={(v) => setData('question_text', v)}
+                    placeholder="Ask a question about this lecture..."
+                    className="w-full rounded-[1rem] border border-border bg-surface p-3 text-sm transition-colors focus:border-primary focus:shadow-glow focus:outline-none"
+                />
+                <div className="mt-2 flex items-center justify-between">
+                    <p className="text-xs text-text-muted">Only you and the admin can see this conversation.</p>
+                    <LiquidButton type="submit" disabled={processing} className="px-5 py-2 text-xs uppercase tracking-wide">
+                        Ask
+                    </LiquidButton>
+                </div>
+            </form>
+
+            {questions.length === 0 ? (
+                <p className="text-sm text-text-secondary">No questions asked about this lecture yet.</p>
+            ) : (
+                <div className="space-y-3">
+                    {questions.map((q) => (
+                        <div key={q.id} className="rounded-[1.5rem] border border-border bg-surface p-4">
+                            <div className="flex items-center justify-between">
+                                <span className="text-sm font-semibold text-text">You</span>
+                                <StatusDot label={q.status} tone={q.status === 'answered' ? 'positive' : 'warning'} />
+                            </div>
+                            <p className="mt-1 text-sm text-text-secondary">{q.question_text}</p>
+                            {q.replies.map((r) => (
+                                <div key={r.id} className="mt-3 rounded-[1rem] bg-primary-subtle p-3">
+                                    <span className="text-xs font-bold text-primary">{r.admin?.name ?? 'Admin'}</span>
+                                    <p className="mt-1 text-sm text-text">{r.reply_text}</p>
+                                </div>
+                            ))}
+                        </div>
+                    ))}
+                </div>
+            )}
         </div>
     );
 }
@@ -461,7 +527,7 @@ export default function CourseLearning({ course: courseProp, personalNotes = [],
                                         </span>
                                     </div>
                                     <h3 className="mt-1 font-display text-xl text-text">{activeLesson.title}</h3>
-                                    <LessonContentTabs key={activeLesson.id} lesson={activeLesson} notes={course.shared_notes} />
+                                    <LessonContentTabs key={activeLesson.id} lesson={activeLesson} notes={course.shared_notes} courseSlug={course.slug} questions={questions} />
 
                                     <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-border pt-5">
                                         <LiquidButton
@@ -666,7 +732,6 @@ export default function CourseLearning({ course: courseProp, personalNotes = [],
                 </RevealOnScroll>
             )}
 
-            {tab === 'Q&A' && <QaPanel course={course} questions={questions} />}
         </StudentLayout>
     );
 }
@@ -1114,53 +1179,6 @@ function AssignmentCard({ assignment }: { assignment: AssignmentItem }) {
                     </div>
                 </form>
             )}
-        </div>
-    );
-}
-
-function QaPanel({ course, questions }: { course: Course; questions: Question[] }) {
-    const { data, setData, post, processing, reset } = useForm({ question_text: '' });
-
-    function submit(e: React.FormEvent) {
-        e.preventDefault();
-        post(`/portal/courses/${course.slug}/questions`, { onSuccess: () => reset() });
-    }
-
-    return (
-        <div className="grid gap-6 lg:grid-cols-2">
-            <form onSubmit={submit} className="h-fit rounded-[2rem] border border-border bg-surface p-6">
-                <h3 className="mb-3 font-bold text-text">Ask a Question</h3>
-                <RichTextArea
-                    rows={4}
-                    value={data.question_text}
-                    onChange={(v) => setData('question_text', v)}
-                    placeholder="Ask about a lecture, note, or anything course-related..."
-                    className="w-full rounded-[1.5rem] border border-border p-3 text-sm transition-colors focus:border-primary focus:shadow-glow focus:outline-none"
-                />
-                <LiquidButton type="submit" disabled={processing} className="mt-3 px-5 py-2.5 text-sm uppercase tracking-wide">
-                    Ask
-                </LiquidButton>
-                <p className="mt-2 text-xs text-text-muted">Only you and the admin can see this conversation.</p>
-            </form>
-
-            <RevealOnScroll staggerMs={50} className="space-y-4">
-                {questions.length === 0 && <p className="text-sm text-text-secondary">You haven't asked anything yet.</p>}
-                {questions.map((q) => (
-                    <div key={q.id} className="rounded-[2rem] border border-border bg-surface p-5 transition-shadow duration-normal hover:shadow-md">
-                        <div className="flex items-center justify-between">
-                            <span className="text-sm font-semibold text-text">You</span>
-                            <StatusDot label={q.status} tone={q.status === 'answered' ? 'positive' : 'warning'} />
-                        </div>
-                        <p className="mt-1 text-sm text-text-secondary">{q.question_text}</p>
-                        {q.replies.map((r) => (
-                            <div key={r.id} className="mt-3 rounded-[1.5rem] bg-primary-subtle p-3">
-                                <span className="text-xs font-bold text-primary">{r.admin?.name ?? 'Admin'}</span>
-                                <p className="mt-1 text-sm text-text">{r.reply_text}</p>
-                            </div>
-                        ))}
-                    </div>
-                ))}
-            </RevealOnScroll>
         </div>
     );
 }
