@@ -151,6 +151,51 @@ function extractYoutubeId(url: string): string | null {
     return match ? match[1] : null;
 }
 
+// Client: the plain YouTube iframe's own un-started state shows a big
+// "Watch on YouTube" label and logo right on the video -- visible in the
+// UI itself, not just something a student would need DevTools to find.
+// That specific overlay only appears before playback starts, so this
+// replaces it with the lesson's own thumbnail (YouTube's raw frame image,
+// no YouTube branding baked into it) and a plain custom play button; the
+// real iframe (with autoplay) is only inserted once clicked.
+function YoutubeLessonPlayer({ lesson }: { lesson: Lesson }) {
+    const [started, setStarted] = useState(false);
+    const videoId = lesson.external_url ? extractYoutubeId(lesson.external_url) : null;
+
+    if (!videoId) {
+        return <p className="rounded-[1rem] bg-surface-sunken p-6 text-sm text-text-muted">Video link not set yet.</p>;
+    }
+
+    if (started) {
+        return (
+            <iframe
+                src={`https://www.youtube-nocookie.com/embed/${videoId}?modestbranding=1&rel=0&autoplay=1`}
+                title={lesson.title}
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                allowFullScreen
+                className="aspect-video w-full rounded-[1rem] border-0"
+            />
+        );
+    }
+
+    return (
+        <button
+            type="button"
+            onClick={() => setStarted(true)}
+            className="group relative flex aspect-video w-full items-center justify-center overflow-hidden rounded-[1rem] bg-black"
+        >
+            <img
+                src={`https://img.youtube.com/vi/${videoId}/hqdefault.jpg`}
+                alt=""
+                className="absolute inset-0 h-full w-full object-cover opacity-80 transition-opacity group-hover:opacity-100"
+            />
+            <span className="relative flex h-16 w-16 items-center justify-center rounded-full bg-primary text-on-primary shadow-lg transition-transform group-hover:scale-110">
+                <svg viewBox="0 0 24 24" fill="currentColor" className="ml-1 h-7 w-7"><path d="M8 5v14l11-7z" /></svg>
+            </span>
+        </button>
+    );
+}
+
 function LessonPlayer({ lesson }: { lesson: Lesson }) {
     // Served through an authenticated, enrollment-checked route -- not a
     // plain /storage/ URL, which would work for anyone who has the link
@@ -166,21 +211,8 @@ function LessonPlayer({ lesson }: { lesson: Lesson }) {
         // fully hide that the source is YouTube from a student willing to
         // open DevTools, only to avoid showing it anywhere in the UI
         // itself.
-        case 'video_youtube': {
-            const videoId = lesson.external_url ? extractYoutubeId(lesson.external_url) : null;
-
-            return videoId ? (
-                <iframe
-                    src={`https://www.youtube-nocookie.com/embed/${videoId}?modestbranding=1&rel=0`}
-                    title={lesson.title}
-                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                    allowFullScreen
-                    className="aspect-video w-full rounded-[1rem] border-0"
-                />
-            ) : (
-                <p className="rounded-[1rem] bg-surface-sunken p-6 text-sm text-text-muted">Video link not set yet.</p>
-            );
-        }
+        case 'video_youtube':
+            return <YoutubeLessonPlayer lesson={lesson} />;
         case 'video_upload':
             return fileUrl ? (
                 // eslint-disable-next-line jsx-a11y/media-has-caption
@@ -414,7 +446,7 @@ export default function CourseLearning({ course: courseProp, personalNotes = [],
                         {activeLesson ? (
                             <div className="overflow-hidden rounded-[2rem] border border-border bg-surface shadow-sm">
                                 <div className="bg-secondary p-3">
-                                    <LessonPlayer lesson={activeLesson} />
+                                    <LessonPlayer key={activeLesson.id} lesson={activeLesson} />
                                 </div>
                                 <div className="p-6">
                                     <div className="flex flex-wrap items-center justify-between gap-2">
